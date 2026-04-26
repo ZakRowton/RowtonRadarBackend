@@ -1,0 +1,7 @@
+{
+  "name": "weather-radar-backend",
+  "private": true,
+  "scripts": {
+    "dev": "node scripts/dev.cjs"
+  }
+}

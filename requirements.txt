@@ -1,0 +1,10 @@
+fastapi
+uvicorn[standard]
+pydantic
+httpx
+numpy
+pillow
+mercantile
+shapely
+pyproj
+python-dateutil
