@@ -19,6 +19,8 @@ from app.services.rainviewer import fetch_merged_radar_frames
 from app.services.tiles import build_recent_frames, generate_tile_png
 from app.services.wis import compute_wis_score
 from app.services.forecast_aggregate import aggregate_forecast
+from app.services.forecast_panel import build_forecast_panel
+from app.services.geo_place import resolve_viewport_place
 
 app = FastAPI(title="WeatherRadar Backend", version="0.1.0")
 
@@ -71,8 +73,7 @@ async def alerts_active() -> dict:
 @app.get("/forecast/aggregated")
 async def forecast_aggregated(lat: float, lon: float) -> dict:
     """
-    Averaged forecast: Open-Meteo + OpenWeatherMap (if key set) + NWS (US, no key).
-    See https://open-meteo.com/ and your OPENWEATHERMAP_API_KEY.
+    Averaged snapshot: NWS (US, no key) + OpenWeatherMap when OPENWEATHERMAP_API_KEY is set.
     """
     try:
         out = await aggregate_forecast(lat, lon)
@@ -86,6 +87,26 @@ async def forecast_aggregated(lat: float, lon: float) -> dict:
         "provider_count": out.provider_count,
         "sources": out.sources,
     }
+
+
+@app.get("/forecast/panel")
+async def forecast_panel(lat: float, lon: float) -> dict:
+    """10-day + hourly + sun times + conditions (NWS US grid; OWM adds pressure when configured)."""
+    try:
+        async with httpx.AsyncClient(follow_redirects=True) as client:
+            return await build_forecast_panel(client, lat, lon)
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e)) from e
+
+
+@app.get("/geo/viewport-place")
+async def viewport_place(lat: float, lon: float) -> dict:
+    """City, state, county for map center (NWS points + county zone; US coverage)."""
+    try:
+        async with httpx.AsyncClient(follow_redirects=True) as client:
+            return await resolve_viewport_place(client, lat, lon)
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e)) from e
 
 
 @app.post("/wis/score", response_model=WisScoreResponse)
